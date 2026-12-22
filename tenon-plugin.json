@@ -1,0 +1,25 @@
+{
+  "id": "files",
+  "name": { "zh": "文件", "en": "Files" },
+  "description": {
+    "zh": "浏览和预览当前任务目录里的文件，只读。",
+    "en": "Browse and preview files in the current task's folder. Read-only."
+  },
+  "version": "0.1.0",
+  "api": 1,
+  "entry": "dist/main.mjs",
+  "activation": "onDemand",
+  "contributes": {
+    "panels": [
+      {
+        "id": "files",
+        "title": { "zh": "文件", "en": "Files" },
+        "icon": "folder",
+        "kind": "web",
+        "entry": "ui/index.html",
+        "requires": "project"
+      }
+    ],
+    "openers": [{ "accepts": ["file"], "panel": "files" }]
+  }
+}

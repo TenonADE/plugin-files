@@ -1,0 +1,4 @@
+{
+  "id": "opener", "name": "Opener", "description": "Lists links to files.", "version": "0.1.0", "api": 1, "entry": "main.mjs", "activation": "onDemand",
+  "contributes": { "panels": [{ "id": "links", "title": "Links", "icon": "link", "kind": "native" }] }
+}
