@@ -14,7 +14,8 @@ interface Saved {
   raw: boolean;
   view: "tree" | "file";
   file?: string;
-  top: number;
+  line?: number;
+  top?: number;
   treeTop: number;
 }
 
@@ -228,7 +229,7 @@ function save() {
   again = false;
   const state: Saved = {
     expanded: [...tree.expanded], all: tree.all, raw: preview.raw, view: document.body.dataset.view as Saved["view"],
-    file: preview.path, top: Math.round(preview.top), treeTop: Math.round(settle?.top ?? treeList.scrollTop),
+    file: preview.path, line: preview.line, top: preview.top, treeTop: Math.round(settle?.top ?? treeList.scrollTop),
   };
   // 展开得太多时放弃最早的，保证其余内容存得下。
   while (new Blob([JSON.stringify(state)]).size > STATE_BYTES && state.expanded.length) state.expanded.splice(0, Math.ceil(state.expanded.length / 8));
@@ -286,7 +287,7 @@ if (state) {
   preview.raw = saved.raw;
   settle = { top: saved.treeTop, run: () => treeList.restore(saved.treeTop) };
   setView(saved.view);
-  if (saved.file) void preview.open(saved.file, { top: saved.top });
+  if (saved.file) void preview.open(saved.file, { line: saved.line, top: saved.top });
 }
 restored = true;
 showAll.setAttribute("aria-pressed", String(tree.all));

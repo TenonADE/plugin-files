@@ -264,6 +264,33 @@ test("浏览、预览、查找、自动刷新和恢复", async () => {
       await expect(item(page, "long.ts")).toBeVisible();
       await expect(item(page, "long.ts")).toHaveAttribute("aria-selected", "true");
 
+      // Markdown 按行打开时显示源码。文件变化、重载窗口后仍是源码和那一行，手动切换后才清除。
+      await side(page).getByRole("tab", { name: "Links" }).click();
+      await links.getByRole("button", { name: "readme" }).click();
+      const mark80 = web(page).locator(".mark");
+      const source = web(page).getByRole("button", { name: "源码" });
+      await expect(mark80).toBeInViewport();
+      await expect(source).toHaveAttribute("aria-pressed", "true");
+      const place = async () => ({ top: await scrollTop(page, ".body"), mark: await mark80.evaluate(element => (element as HTMLElement).style.top) });
+      const at80 = await place();
+      expect(at80.mark).toBe("1588px");
+      appendFileSync(join(project, "README.md"), "\n保存过一次\n");
+      await expect(web(page).locator(".code")).toContainText("保存过一次");
+      expect(await place()).toEqual(at80);
+      await page.waitForTimeout(500);
+      await page.reload();
+      await expect(mark80).toBeInViewport();
+      await expect(source).toHaveAttribute("aria-pressed", "true");
+      expect(await place()).toEqual(at80);
+      await web(page).getByRole("button", { name: "预览" }).click();
+      await expect(web(page).locator(".markdown")).toBeVisible();
+      appendFileSync(join(project, "README.md"), "\n又保存一次\n");
+      await expect(web(page).locator(".markdown")).toContainText("又保存一次");
+      await source.click();
+      await expect(web(page).locator(".code")).toBeVisible();
+      await expect(mark80).toHaveCount(0);
+      await web(page).getByRole("button", { name: "预览" }).click();
+
       for (const [name, text] of [["outside", "这个文件不在当前任务的目录里"], ["gone", "找不到这个文件"]] as const) {
         await side(page).getByRole("tab", { name: "Links" }).click();
         await links.getByRole("button", { name }).click();

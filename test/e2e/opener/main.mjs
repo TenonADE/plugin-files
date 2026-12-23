@@ -6,7 +6,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   if (id === undefined) continue;
   const link = (title, path, line) => ({ id: title, title, link: { type: "file", path, line } });
   const result = method !== "view.get" ? null : { content: { type: "list", items: [
-    link("line", params.context.cwd + "/src/deep/long.ts", 2500), link("outside", "/etc/hosts"), link("gone", "nothing.ts"),
+    link("line", params.context.cwd + "/src/deep/long.ts", 2500), link("readme", "README.md", 80), link("outside", "/etc/hosts"), link("gone", "nothing.ts"),
   ] } };
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\n");
 }

@@ -48,7 +48,10 @@ export class Preview {
   path?: string;
   /** Markdown 和 SVG 显示源码。 */
   raw = false;
-  top = 0;
+  /** 还没显示过内容时没有值，这时滚到定位的行。 */
+  top?: number;
+  /** 定位的行，用户切换预览方式后清除。 */
+  line?: number;
   private turn = 0;
   private file?: Loaded;
   private text = "";
@@ -76,6 +79,7 @@ export class Preview {
       const choice = h("button", { type: "button" });
       choice.addEventListener("click", () => {
         this.raw = raw;
+        this.line = undefined;
         this.render(0);
         events.changed();
       });
@@ -91,7 +95,7 @@ export class Preview {
     // 切到别的标签时浏览器会丢掉滚动位置，回来后还原。
     let visible = false;
     new ResizeObserver(() => {
-      if (!visible && this.body.clientHeight) this.body.scrollTop = this.top;
+      if (!visible && this.body.clientHeight) this.body.scrollTop = this.top ?? 0;
       visible = this.body.clientHeight > 0;
     }).observe(this.body);
     this.body.addEventListener("keydown", event => { if (event.key === "Escape") events.back(); });
@@ -110,17 +114,18 @@ export class Preview {
     else if (this.note) this.show(this.note);
   }
 
-  async open(path: string, { line, top = 0 }: { line?: number; top?: number } = {}) {
+  async open(path: string, { line, top }: { line?: number; top?: number } = {}) {
     this.releaseImages();
     this.path = path;
     this.top = top;
+    this.line = line;
     this.file = undefined;
     this.title();
     // 本机很快就能读完，稍等再显示提示，避免闪一下。
     const waiting = setTimeout(() => this.show(() => [t("loading")]), 200);
     const loaded = await this.read(path);
     clearTimeout(waiting);
-    if (loaded) this.render(top, line);
+    if (loaded) this.render(top);
   }
 
   /** 文件变了，重新读取并留在原来的位置。 */
@@ -177,7 +182,8 @@ export class Preview {
     this.rendering = new AbortController();
   }
 
-  private render(top: number, line?: number) {
+  private render(top?: number) {
+    const { line } = this;
     const file = this.file!;
     const { path, kind, size, data } = file;
     if (kind === "binary" || kind === "large") {
@@ -205,14 +211,13 @@ export class Preview {
     } else {
       this.code.show(this.text, languageOf(path));
       if (this.code.element.parentElement !== this.body) this.body.replaceChildren(this.code.element);
-      if (line !== undefined) top = Math.max(0, this.code.locate(line) - this.body.clientHeight / 3);
+      if (line !== undefined) {
+        const at = this.code.locate(line);
+        top ??= Math.max(0, at - this.body.clientHeight / 3);
+      }
     }
-    this.scroll(top);
-  }
-
-  private scroll(top: number) {
-    this.top = top;
-    this.body.scrollTop = top;
+    this.top = top ?? 0;
+    this.body.scrollTop = this.top;
   }
 
   private image(blob: Blob) {
