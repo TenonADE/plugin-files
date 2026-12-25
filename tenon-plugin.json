@@ -2,8 +2,8 @@
   "id": "files",
   "name": { "zh": "文件", "en": "Files" },
   "description": {
-    "zh": "浏览和预览当前任务目录里的文件，只读。",
-    "en": "Browse and preview files in the current task's folder. Read-only."
+    "zh": "浏览和预览当前对话目录里的文件，只读。",
+    "en": "Browse and preview files in the current chat's folder. Read-only."
   },
   "version": "0.1.0",
   "api": 1,

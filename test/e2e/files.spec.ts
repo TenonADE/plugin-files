@@ -291,7 +291,7 @@ test("浏览、预览、查找、自动刷新和恢复", async () => {
       await expect(mark80).toHaveCount(0);
       await web(page).getByRole("button", { name: "预览" }).click();
 
-      for (const [name, text] of [["outside", "这个文件不在当前任务的目录里"], ["gone", "找不到这个文件"]] as const) {
+      for (const [name, text] of [["outside", "这个文件不在当前对话的目录里"], ["gone", "找不到这个文件"]] as const) {
         await side(page).getByRole("tab", { name: "Links" }).click();
         await links.getByRole("button", { name }).click();
         await expect(web(page).getByText(text)).toBeVisible();
