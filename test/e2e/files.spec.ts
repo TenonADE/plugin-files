@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { deflateSync, crc32 } from "node:zlib";
 import { expect, test, type ElectronApplication, type Page } from "../../../../desktop/node_modules/@playwright/test/index.mjs";
-import { freePort, launchDesktop, startDaemon, stop, tenon } from "../../../../desktop/e2e/desktop";
+import { freePort, launchDesktop, openAddComputer, startDaemon, stop, tenon } from "../../../../desktop/e2e/desktop";
 
 const root = resolve(import.meta.dirname, "../..");
 const shots = "/tmp/tn-w2-files";
@@ -427,13 +427,13 @@ test("远端电脑上的任务：读取那台电脑的文件，断线后恢复",
       const url = new URL(link);
       url.searchParams.delete("addr");
       url.searchParams.set("addr", `127.0.0.1:${port}`);
-      await page.getByRole("button", { name: "添加电脑", exact: true }).click();
+      await openAddComputer(page);
       await page.getByLabel("配对链接", { exact: true }).fill(url.toString());
       await page.getByRole("button", { name: "配对并连接" }).click();
       const group = nav.getByRole("group", { name });
       await expect(group).toContainText("remote");
       await page.getByRole("button", { name: `${name} 的更多操作` }).click();
-      await page.getByRole("menuitem", { name: "在这台电脑上新建任务" }).click();
+      await page.getByRole("menuitem", { name: "在这台电脑上新建对话" }).click();
       await openPanel(page, "remote");
       await item(page, "README.md").click();
       await expect(web(page).locator(".markdown img")).toHaveCount(1);
