@@ -387,7 +387,8 @@ test("Markdown 安全渲染，宽窄、深浅和英文界面", async () => {
       // 在设置里切换语言，面板不重新加载。
       await web(page).locator("body").evaluate(element => { element.dataset.kept = "yes"; });
       await page.getByRole("button", { name: "设置", exact: true }).click();
-      await page.locator("select").filter({ hasText: "English" }).selectOption({ label: "English" });
+      await page.getByRole("combobox", { name: "语言" }).click();
+      await page.locator('[data-open] [role="listbox"]').getByRole("option", { name: "English", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
       await page.keyboard.press("Escape");
       const english = page.locator("aside iframe").contentFrame();
