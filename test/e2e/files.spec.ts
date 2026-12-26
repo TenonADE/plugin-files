@@ -10,7 +10,7 @@ import { expect, test, type ElectronApplication, type Page } from "../../../../d
 import { freePort, launchDesktop, openAddComputer, startDaemon, stop, tenon } from "../../../../desktop/e2e/desktop";
 
 const root = resolve(import.meta.dirname, "../..");
-const shots = "/tmp/tn-w2-files";
+const shots = join(tmpdir(), "tn-w2-files");
 const key = process.platform === "darwin" ? "Meta" : "Control";
 
 function png(size: number) {

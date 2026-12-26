@@ -37,7 +37,7 @@ tenon plugin enable files
 
 构建结果在 `package/`，自包含，第三方许可证在 `THIRD-PARTY-NOTICES.txt`。
 
-端到端测试使用同级已构建的 daemon 和 desktop，在临时目录里运行，截图写到 `/tmp/tn-w2-files/`：
+端到端测试使用同级已构建的 daemon 和 desktop，在临时目录里运行，截图写到系统临时目录下的 `tn-w2-files/`。并行跑多份测试时，给每份设置不同的 `TMPDIR`。
 
 ```sh
 pnpm e2e
