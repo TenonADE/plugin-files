@@ -64,6 +64,7 @@ export class Preview {
   private readonly copyPath = copyButton("path", "copyPath", () => this.path!);
   private readonly copyContent = copyButton("copy", "copyContent", () => this.text);
   private readonly mode = h("div", { class: "mode", role: "group" });
+  private readonly update = h("button", { type: "button", class: "preview-update", hidden: "" });
   private readonly header: HTMLElement;
   private readonly body = h("div", { class: "body", tabindex: "0" });
   private readonly code = new Code();
@@ -87,7 +88,8 @@ export class Preview {
       this.mode.append(choice);
     }
     this.header = h("header", {}, this.back, h("div", { class: "title" }, this.name, this.directory), this.mode, this.copyContent, this.copyPath);
-    this.element = h("section", { class: "preview" }, this.header, this.body);
+    this.update.addEventListener("click", () => this.render());
+    this.element = h("section", { class: "preview" }, this.header, this.update, this.body);
     this.body.addEventListener("scroll", () => {
       if (!this.body.clientHeight) return;
       this.top = this.body.scrollTop;
@@ -106,6 +108,7 @@ export class Preview {
   focus() { this.body.focus({ preventScroll: true }); }
 
   translate() {
+    this.update.textContent = t("refreshHtml");
     label(this.back, t("back"));
     label(this.copyPath, t("copyPath"));
     label(this.copyContent, t("copyContent"));
@@ -116,6 +119,7 @@ export class Preview {
   }
 
   async open(path: string, { line, top }: { line?: number; top?: number } = {}) {
+    this.update.hidden = true;
     this.releaseImages();
     this.path = path;
     this.top = top;
@@ -131,7 +135,12 @@ export class Preview {
 
   /** 文件变了，重新读取并留在原来的位置。 */
   async refresh() {
-    if (this.path !== undefined && await this.read(this.path)) this.render(this.top);
+    if (this.path === undefined || !await this.read(this.path)) return;
+    // 隔离页面不能读取滚动位置。保留当前画面，用户切源码或点刷新时再替换。
+    if (this.file?.kind === "text" && this.body.querySelector(".html-preview")) {
+      this.releaseImages();
+      this.update.hidden = false;
+    } else this.render(this.top);
   }
 
   private async read(path: string) {
@@ -177,6 +186,7 @@ export class Preview {
   }
 
   private stop() {
+    this.update.hidden = true;
     this.note = undefined;
     this.code.stop();
     this.rendering.abort();

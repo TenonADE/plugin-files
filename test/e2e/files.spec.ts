@@ -362,10 +362,16 @@ test("HTML 和 HTM 预览隔离脚本与外链，支持内嵌图、相对图和�
       await expect(doc.locator("dialog[open]")).toHaveCount(0);
       await doc.getByText("页内").click();
       await expect(doc.locator("#end")).toBeInViewport();
+      writeFileSync(join(project, "gallery.HTML"), text.replace("示例图集", "图集更新"));
+      const refresh = host.getByRole("button", { name: "文件已更新，刷新预览" });
+      await expect(refresh).toBeVisible();
+      await expect(doc.locator("#end")).toBeInViewport();
+      await refresh.click();
+      await expect(doc.locator("h1")).toHaveText("图集更新");
       await host.getByRole("button", { name: "源码" }).click();
       await expect(host.locator(".code")).toContainText("document.body.dataset.ran");
       await host.getByRole("button", { name: "预览" }).click();
-      await expect(doc.locator("h1")).toHaveText("示例图集");
+      await expect(doc.locator("h1")).toHaveText("图集更新");
       await host.getByRole("button", { name: "返回文件列表" }).click();
       await item(page, "small.htm").click();
       await expect(doc.locator("h2")).toHaveText("第二页");
