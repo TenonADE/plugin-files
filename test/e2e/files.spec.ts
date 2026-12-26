@@ -327,6 +327,55 @@ test("浏览、预览、查找、自动刷新和恢复", async () => {
   });
 });
 
+test("HTML 和 HTM 预览隔离脚本与外链，支持内嵌图、相对图和原文", async () => {
+  await run(async (start, home) => {
+    const project = prepare(home, "sample");
+    const text = `<!doctype html><html><head><meta http-equiv="refresh" content="0;url=https://example.org/">
+      <style>body{font:16px system-ui;padding:20px}h1{color:#1766ac}img{width:96px}</style></head><body>
+      <h1>示例图集</h1><script>document.body.dataset.ran='yes'</script>
+      <p>项目图片与内嵌图片</p>
+      <img src="./assets/logo.png" alt="相对图"><figure><button><img src="data:image/png;base64,${png(88).toString("base64")}" alt="内嵌图"></button></figure>
+      <iframe src="https://example.org/"></iframe><img src="https://example.org/a.png" onerror="document.body.dataset.ran='yes'">
+      <a href="https://example.org/">外链</a><a href="#end">页内</a><hr style="height:110vh"><h2 id="end">结束</h2></body></html>`;
+    writeFileSync(join(project, "gallery.HTML"), text + "<!--" + "x".repeat(4 * 1024 * 1024) + "-->");
+    writeFileSync(join(project, "small.htm"), "<h2>第二页</h2>");
+    const daemon = await startDaemon(home);
+    try {
+      install(home);
+      const page = await start();
+      const requests: string[] = [];
+      page.on("request", request => { if (request.url().includes("example.org")) requests.push(request.url()); });
+      await openPanel(page);
+      await item(page, "gallery.HTML").click();
+      const host = web(page);
+      const doc = host.frameLocator(".preview iframe");
+      await expect(doc.getByRole("heading", { name: "示例图集" })).toHaveCSS("color", "rgb(23, 102, 172)");
+      await expect(host.locator(".preview iframe")).toHaveAttribute("sandbox", "");
+      await expect(doc.locator("body")).not.toHaveAttribute("data-ran", "yes");
+      await expect(doc.locator("script,iframe,meta[http-equiv=refresh i],a[href^=http]")).toHaveCount(0);
+      await expect.poll(() => doc.locator("body > img, figure img").evaluateAll(imgs =>
+        imgs.map(i => (i as HTMLImageElement).naturalWidth).filter(Boolean))).toEqual([96, 88]);
+      await shot(page, "html");
+      await doc.getByAltText("内嵌图").first().click();
+      await expect(doc.locator("dialog[open] img")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(doc.locator("dialog[open]")).toHaveCount(0);
+      await doc.getByText("页内").click();
+      await expect(doc.locator("#end")).toBeInViewport();
+      await host.getByRole("button", { name: "源码" }).click();
+      await expect(host.locator(".code")).toContainText("document.body.dataset.ran");
+      await host.getByRole("button", { name: "预览" }).click();
+      await expect(doc.locator("h1")).toHaveText("示例图集");
+      await host.getByRole("button", { name: "返回文件列表" }).click();
+      await item(page, "small.htm").click();
+      await expect(doc.locator("h2")).toHaveText("第二页");
+      expect(requests).toEqual([]);
+    } finally {
+      await stop(daemon, "SIGTERM");
+    }
+  });
+});
+
 test("Markdown 安全渲染，宽窄、深浅和英文界面", async () => {
   await run(async (start, home, app) => {
     prepare(home, "sample");

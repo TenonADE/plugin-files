@@ -173,6 +173,7 @@ test("预览：文本分段逐条发送，二进制、超大和特殊文件只�
   const root = temp(t);
   const text = "汉字\n".repeat(200_000);
   put(root, { "a.md": text, "b.bin": Buffer.from([1, 0, 2]), "big.txt": "x".repeat(2 * 1024 * 1024 + 1), "empty": "", "p.png": Buffer.from([0x89, 0, 1]) });
+  put(root, { "gallery.html": "x".repeat(3 * 1024 * 1024), "big.htm": "x".repeat(8 * 1024 * 1024 + 1) });
   execFileSync("mkfifo", [join(root, "pipe")]);
   const panel = await start(t, root, 5);
   panel.send({ type: "open", id: 1, path: "a.md" });
@@ -187,7 +188,7 @@ test("预览：文本分段逐条发送，二进制、超大和特殊文件只�
   assert.ok(chunks.length > 1);
   assert.equal(Buffer.concat(chunks).toString(), text);
   assert.equal(panel.peak(), 1);
-  for (const [path, kind] of [["b.bin", "binary"], ["big.txt", "large"], ["empty", "text"]] as const) {
+  for (const [path, kind] of [["b.bin", "binary"], ["big.txt", "large"], ["big.htm", "large"], ["empty", "text"], ["gallery.html", "text"]] as const) {
     panel.send({ type: "open", id: 3, path });
     assert.equal((await panel.next("file", ({ id }) => id === 3)).kind, kind);
   }

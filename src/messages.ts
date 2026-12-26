@@ -41,4 +41,5 @@ export const IMAGE_TYPES: Record<string, string> = {
   avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon", svg: "image/svg+xml",
 };
 
+export const isHtml = (path: string) => /\.html?$/i.test(path);
 export const extension = (path: string) => /\.([^./]+)$/.exec(path)?.[1]?.toLowerCase() ?? "";
