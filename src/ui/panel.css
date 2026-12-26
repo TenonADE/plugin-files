@@ -77,6 +77,8 @@ header { border-bottom: 1px solid var(--tn-border-subtle); }
 .picture p { margin: 0; }
 .picture img { max-width: 100%; border-radius: var(--tn-radius-sm); background: repeating-conic-gradient(var(--tn-surface-hover) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
 
+.preview-update { padding: 6px; border: 0; color: var(--tn-accent-default); background: var(--tn-surface-selected); }
+.html-preview { display: block; width: 100%; height: 100%; border: 0; background: Canvas; color-scheme: light; }
 .body:has(.code) { background: var(--tn-surface-app); }
 .code { position: relative; min-width: max-content; padding: 8px 0; font: 12px/20px var(--tn-font-mono); tab-size: 4; }
 .block { display: flex; content-visibility: auto; }

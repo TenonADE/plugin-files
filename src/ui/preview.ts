@@ -1,9 +1,10 @@
 // 右侧（窄宽度时是第二页）的文件预览。
-import { extension, IMAGE_TYPES } from "../messages.ts";
+import { extension, IMAGE_TYPES, isHtml } from "../messages.ts";
 import { load, LoadError, type Loaded } from "./channel.ts";
 import { Code } from "./code.ts";
 import { h, icon, type Icon } from "./dom.ts";
 import { languageOf } from "./highlight.ts";
+import { renderHtml } from "./html.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { bytes, t, type TextKey } from "./text.ts";
 
@@ -46,7 +47,7 @@ interface Events {
 export class Preview {
   readonly element: HTMLElement;
   path?: string;
-  /** Markdown 和 SVG 显示源码。 */
+  /** Markdown、HTML 和 SVG 显示源码。 */
   raw = false;
   /** 还没显示过内容时没有值，这时滚到定位的行。 */
   top?: number;
@@ -63,6 +64,7 @@ export class Preview {
   private readonly copyPath = copyButton("path", "copyPath", () => this.path!);
   private readonly copyContent = copyButton("copy", "copyContent", () => this.text);
   private readonly mode = h("div", { class: "mode", role: "group" });
+  private readonly update = h("button", { type: "button", class: "preview-update", hidden: "" });
   private readonly header: HTMLElement;
   private readonly body = h("div", { class: "body", tabindex: "0" });
   private readonly code = new Code();
@@ -86,7 +88,8 @@ export class Preview {
       this.mode.append(choice);
     }
     this.header = h("header", {}, this.back, h("div", { class: "title" }, this.name, this.directory), this.mode, this.copyContent, this.copyPath);
-    this.element = h("section", { class: "preview" }, this.header, this.body);
+    this.update.addEventListener("click", () => this.render());
+    this.element = h("section", { class: "preview" }, this.header, this.update, this.body);
     this.body.addEventListener("scroll", () => {
       if (!this.body.clientHeight) return;
       this.top = this.body.scrollTop;
@@ -105,6 +108,7 @@ export class Preview {
   focus() { this.body.focus({ preventScroll: true }); }
 
   translate() {
+    this.update.textContent = t("refreshHtml");
     label(this.back, t("back"));
     label(this.copyPath, t("copyPath"));
     label(this.copyContent, t("copyContent"));
@@ -115,6 +119,7 @@ export class Preview {
   }
 
   async open(path: string, { line, top }: { line?: number; top?: number } = {}) {
+    this.update.hidden = true;
     this.releaseImages();
     this.path = path;
     this.top = top;
@@ -130,7 +135,12 @@ export class Preview {
 
   /** 文件变了，重新读取并留在原来的位置。 */
   async refresh() {
-    if (this.path !== undefined && await this.read(this.path)) this.render(this.top);
+    if (this.path === undefined || !await this.read(this.path)) return;
+    // 隔离页面不能读取滚动位置。保留当前画面，用户切源码或点刷新时再替换。
+    if (this.file?.kind === "text" && this.body.querySelector(".html-preview")) {
+      this.releaseImages();
+      this.update.hidden = false;
+    } else this.render(this.top);
   }
 
   private async read(path: string) {
@@ -165,7 +175,7 @@ export class Preview {
 
   private isSvg = () => this.file?.kind === "image" && extension(this.file.path) === "svg";
   private renderable = () => this.isSvg() ||
-    this.file?.kind === "text" && this.file.size <= MARKDOWN_LIMIT && MARKDOWN.has(extension(this.file.path));
+    this.file?.kind === "text" && (isHtml(this.file.path) || this.file.size <= MARKDOWN_LIMIT && MARKDOWN.has(extension(this.file.path)));
 
   private show(note: () => (string | undefined)[]) {
     this.stop();
@@ -176,6 +186,7 @@ export class Preview {
   }
 
   private stop() {
+    this.update.hidden = true;
     this.note = undefined;
     this.code.stop();
     this.rendering.abort();
@@ -201,7 +212,9 @@ export class Preview {
     if (kind === "image" && !(svg && source)) return this.image(blob);
     if (!this.text) return this.show(() => [t("emptyFile")]);
     this.stop();
-    if (this.renderable() && !source) {
+    if (kind === "text" && isHtml(path) && !source) {
+      this.body.replaceChildren(renderHtml(this.text, path, target => this.loadImage(target, true), this.rendering.signal));
+    } else if (this.renderable() && !source) {
       const content = renderMarkdown(this.text, path, {
         file: (target, targetLine) => this.events.open(target, targetLine),
         url: url => window.tenonPanel.open({ type: "url", url }),
@@ -236,13 +249,21 @@ export class Preview {
     this.body.replaceChildren(h("div", { class: "picture" }, image, size));
   }
 
-  private loadImage(path: string) {
+  private loadImage(path: string, inline = false) {
     let url = this.images.get(path);
     if (!url) {
       const { urls } = this;
       url = load("image", path).then(({ kind, data }) => {
         if (kind !== "image" || urls !== this.urls) throw new Error("Not an image");
-        const created = URL.createObjectURL(new Blob(data, { type: IMAGE_TYPES[extension(path)] }));
+        const blob = new Blob(data, { type: IMAGE_TYPES[extension(path)] });
+        // sandbox 的独立来源不能读取面板生成的 blob URL。
+        if (inline) return new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+        const created = URL.createObjectURL(blob);
         urls.push(created);
         return created;
       });

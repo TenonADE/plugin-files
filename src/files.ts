@@ -3,8 +3,9 @@ import { spawn } from "node:child_process";
 import { constants } from "node:fs";
 import { open, readdir, realpath, stat, type FileHandle } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
-import { extension, IMAGE_TYPES, type Entry, type Failure } from "./messages.ts";
+import { extension, IMAGE_TYPES, isHtml, type Entry, type Failure } from "./messages.ts";
 
+const HTML_LIMIT = 8 * 1024 * 1024;
 const TEXT_LIMIT = 2 * 1024 * 1024;
 const IMAGE_LIMIT = 20 * 1024 * 1024;
 
@@ -115,7 +116,8 @@ export async function openFile(real: string): Promise<Opened> {
       const { buffer, bytesRead } = await handle.read(Buffer.alloc(8192), 0, 8192, 0);
       if (buffer.subarray(0, bytesRead).includes(0)) kind = "binary";
     }
-    if (kind !== "binary" && size > (image ? IMAGE_LIMIT : TEXT_LIMIT)) kind = "large";
+    const limit = image ? IMAGE_LIMIT : isHtml(real) ? HTML_LIMIT : TEXT_LIMIT;
+    if (kind !== "binary" && size > limit) kind = "large";
     return { handle, kind, size, stamp: stampOf(info) };
   } catch (error) {
     await handle.close();
