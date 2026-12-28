@@ -104,7 +104,7 @@ pre span { color: light-dark(var(--shiki-light, currentcolor), var(--shiki-dark,
 .markdown a:hover { text-decoration: underline; }
 .markdown a:not([href]) { color: inherit; text-decoration: none; }
 .markdown :is(code, kbd) { padding: 1px 5px; border-radius: var(--tn-radius-sm); background: var(--tn-surface-selected); font: 0.88em var(--tn-font-mono); }
-.markdown code { color: color-mix(in srgb, var(--tn-accent-link) 75%, var(--tn-text-primary)); background: color-mix(in srgb, var(--tn-accent-link) 12%, transparent); }
+.markdown code { color: color-mix(in srgb, var(--tn-accent-link) 75%, var(--tn-text-primary)); background: light-dark(color-mix(in srgb, var(--tn-accent-link) 12%, transparent), color-mix(in srgb, var(--tn-accent-link) 18%, transparent)); }
 .markdown a code { color: inherit; }
 .markdown pre { padding: 10px 12px; overflow-x: auto; border: 1px solid var(--tn-border-subtle); border-radius: var(--tn-radius-lg); background: var(--tn-surface-code); font: 12px/1.6 var(--tn-font-mono); }
 .markdown pre code { padding: 0; color: inherit; background: none; font: inherit; }
