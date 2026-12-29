@@ -92,6 +92,10 @@ test("只预览项目仓库登记的工作树，保留绝对路径供刷新，�
     join(tree, "leak"), join(tree, "dir/file")]) {
     await assert.rejects(locate(at(root), denied), { reason: "outside" }, denied);
   }
+  const bare = join(home, "bare.git");
+  git(home, "clone", "-q", "--bare", repo, bare);
+  git(bare, "worktree", "add", "--detach", join(home, "linked"));
+  await assert.rejects(locate(at(join(home, "linked")), join(bare, "config")), { reason: "outside" });
   const unrelated = join(home, "outside");
   git(unrelated, "init", "-q");
   git(unrelated, "commit", "--allow-empty", "-qm", "initial");

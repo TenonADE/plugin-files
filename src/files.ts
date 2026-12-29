@@ -39,7 +39,8 @@ export interface Root {
 
 async function worktrees(directory: string) {
   const fields = await git(directory, ["worktree", "list", "--porcelain", "-z"]);
-  return fields?.filter(field => field.startsWith("worktree ")).map(field => resolve(field.slice(9))) ?? [];
+  // 裸仓库也在清单里，但它不是工作树。
+  return fields?.filter((field, at) => field.startsWith("worktree ") && fields[at + 1] !== "bare").map(field => resolve(field.slice(9))) ?? [];
 }
 
 /** 目标仓库只提供线索。回到项目里的仓库核对双方的登记，不能信任目标自己写的 .git。 */
