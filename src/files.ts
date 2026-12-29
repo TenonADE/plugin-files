@@ -56,7 +56,7 @@ async function registered(root: string, wanted: string, real: string) {
   return false;
 }
 
-/** 任务目录内返回相对路径，其他工作树保留绝对路径，刷新时重新校验。 */
+/** 任务目录内返回用 / 分隔的相对路径，其他工作树保留绝对路径，刷新时重新校验。 */
 export async function locate({ cwd, real: root }: Root, path: string, allowWorktree = true) {
   const wanted = resolve(root, isAbsolute(path) && inside(cwd, path) ? relative(cwd, path) : path);
   const literal = inside(root, wanted);
@@ -64,7 +64,7 @@ export async function locate({ cwd, real: root }: Root, path: string, allowWorkt
     // 目录外的路径不透露是否存在。
     throw literal ? error : new FileError("outside");
   });
-  if (inside(root, real)) return { real, path: relative(root, literal ? wanted : real) };
+  if (inside(root, real)) return { real, path: relative(root, literal ? wanted : real).replaceAll(sep, "/") };
   if (allowWorktree && !literal && isAbsolute(path) && await registered(root, wanted, real)) return { real, path: wanted };
   throw new FileError("outside");
 }

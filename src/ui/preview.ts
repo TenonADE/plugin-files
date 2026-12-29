@@ -25,7 +25,7 @@ export function label(element: HTMLElement, text: string) {
 /** 复制后短暂显示对勾。 */
 function copyButton(name: "path" | "copy", key: TextKey, value: () => string) {
   const element = button(name, () => {
-    void navigator.clipboard.writeText(value()).then(() => {
+    void (window.mobileFiles?.copy(value()) ?? navigator.clipboard.writeText(value())).then(() => {
       element.replaceChildren(icon("check"));
       label(element, t("copied"));
       setTimeout(() => {
@@ -127,7 +127,8 @@ export class Preview {
     this.file = undefined;
     this.title();
     // 本机很快就能读完，稍等再显示提示，避免闪一下。
-    const waiting = setTimeout(() => this.show(() => [t("loading")]), 200);
+    const turn = this.turn + 1;
+    const waiting = setTimeout(() => { if (turn === this.turn) this.show(() => [t("loading")]); }, 200);
     const loaded = await this.read(path);
     clearTimeout(waiting);
     if (loaded) this.render(top);
@@ -174,8 +175,8 @@ export class Preview {
   }
 
   private isSvg = () => this.file?.kind === "image" && extension(this.file.path) === "svg";
-  private renderable = () => this.isSvg() ||
-    this.file?.kind === "text" && (isHtml(this.file.path) || this.file.size <= MARKDOWN_LIMIT && MARKDOWN.has(extension(this.file.path)));
+  private renderable = () => !window.mobileFiles && this.isSvg() ||
+    this.file?.kind === "text" && (!window.mobileFiles && isHtml(this.file.path) || this.file.size <= MARKDOWN_LIMIT && MARKDOWN.has(extension(this.file.path)));
 
   private show(note: () => (string | undefined)[]) {
     this.stop();
@@ -207,7 +208,7 @@ export class Preview {
     const decoder = new TextDecoder();
     this.text = kind === "text" || svg ? data.map(chunk => decoder.decode(chunk, { stream: true })).join("") + decoder.decode() : "";
     // 指定了行号就要看到那一行，Markdown 也显示源码。
-    const source = this.raw || line !== undefined;
+    const source = this.raw || line !== undefined || !!window.mobileFiles && (svg || isHtml(path));
     for (const [at, choice] of [...this.mode.children].entries()) choice.setAttribute("aria-pressed", String(source === (at === 1)));
     if (kind === "image" && !(svg && source)) return this.image(blob);
     if (!this.text) return this.show(() => [t("emptyFile")]);

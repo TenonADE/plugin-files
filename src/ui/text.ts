@@ -20,7 +20,7 @@ const en: Record<keyof typeof zh, string> = {
   outsideLink: "This link points outside the chat's folder, or its target is gone", disconnected: "Disconnected",
 };
 export type TextKey = keyof typeof zh;
-export const t = (key: TextKey) => (window.tenonPanel.environment.locale === "zh" ? zh : en)[key];
+export const t = (key: TextKey) => window.mobileFiles?.text(key) ?? (window.tenonPanel.environment.locale === "zh" ? zh : en)[key];
 
 export function bytes(size: number) {
   if (size < 1024) return size + " B";
