@@ -1,7 +1,7 @@
 // 一次打开的面板：回答网页的请求，关注已展开的目录和正在预览的文件。
 import { watch, type FSWatcher } from "node:fs";
 import { stat } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, isAbsolute } from "node:path";
 import { failure, list, locate, openFile, stampOf, type Root } from "./files.ts";
 import { find, index } from "./find.ts";
 import type { ToPage, ToProcess } from "./messages.ts";
@@ -14,7 +14,7 @@ const SETTLE_MS = 120;
 const INDEX_MS = 10_000;
 
 const under = (parent: string, path: string) => parent === "" || path === parent || path.startsWith(parent + "/");
-const parentOf = (path: string) => path.includes("/") ? dirname(path) : "";
+const parentOf = (path: string) => isAbsolute(path) || path.includes("/") ? dirname(path) : "";
 
 export class Panel {
   private readonly root: Root;
@@ -81,7 +81,7 @@ export class Panel {
   private async list(path: string, always: boolean) {
     if (always) this.listed.set(path, "");
     try {
-      const { real } = await locate(this.root, path);
+      const { real } = await locate(this.root, path, false);
       // 先关注再读，读的过程中发生的变化不会漏掉。
       if (this.listed.has(path)) this.watch(path, real);
       const entries = await list(this.root, real);
@@ -116,8 +116,7 @@ export class Panel {
       path = located.path;
       if (preview) {
         this.file = { path };
-        const parent = parentOf(path);
-        this.watch(parent, (await locate(this.root, parent)).real);
+        await this.watchFile(located);
       }
       const { handle, kind, size, stamp } = await openFile(located.real);
       try {
@@ -142,6 +141,12 @@ export class Panel {
     } finally {
       if (preview && previous) this.unwatch(parentOf(previous.path));
     }
+  }
+
+  private async watchFile({ path, real }: { path: string; real: string }) {
+    const parent = parentOf(path);
+    // 其他工作树的文件已经核对过真实位置，目录本身不开放浏览。
+    this.watch(parent, isAbsolute(path) ? dirname(real) : (await locate(this.root, parent, false)).real);
   }
 
   private watch(path: string, real: string) {
@@ -192,9 +197,9 @@ export class Panel {
     try {
       await Promise.all(paths.map(path => this.list(path, false)));
       if (check) {
-        const found = await locate(this.root, file.path).then(({ real }) => stat(real)).catch(() => undefined);
-        const parent = parentOf(file.path);
-        if (found) this.watch(parent, (await locate(this.root, parent)).real);
+        const located = await locate(this.root, file.path).catch(() => undefined);
+        const found = located && await stat(located.real).catch(() => undefined);
+        if (found) await this.watchFile(located);
         if (this.file === file && file.stamp !== (found && stampOf(found))) await this.send({ type: "changed", path: file.path });
       }
     } catch (error) {

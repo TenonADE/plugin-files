@@ -1,8 +1,8 @@
-// 读目录和文件。所有路径先解析真实位置，只允许落在任务目录内。
+// 读目录和文件。所有路径先解析真实位置，目录树限于任务目录，文件还可来自同仓库的工作树。
 import { spawn } from "node:child_process";
 import { constants } from "node:fs";
 import { open, readdir, realpath, stat, type FileHandle } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { extension, IMAGE_TYPES, isHtml, type Entry, type Failure } from "./messages.ts";
 
 const HTML_LIMIT = 8 * 1024 * 1024;
@@ -28,7 +28,7 @@ export function failure(error: unknown): Failure {
 
 export function inside(root: string, path: string) {
   const rest = relative(root, path);
-  return rest !== ".." && !rest.startsWith("../") && !isAbsolute(rest);
+  return rest !== ".." && !rest.startsWith(".." + sep) && !isAbsolute(rest);
 }
 
 export interface Root {
@@ -37,16 +37,35 @@ export interface Root {
   real: string;
 }
 
-/** 接受相对或绝对路径，返回真实位置和相对任务目录的显示路径。 */
-export async function locate({ cwd, real: root }: Root, path: string) {
+async function worktrees(directory: string) {
+  const fields = await git(directory, ["worktree", "list", "--porcelain", "-z"]);
+  return fields?.filter(field => field.startsWith("worktree ")).map(field => resolve(field.slice(9))) ?? [];
+}
+
+/** 目标仓库只提供线索。回到项目里的仓库核对双方的登记，不能信任目标自己写的 .git。 */
+async function registered(root: string, wanted: string, real: string) {
+  const candidates = await worktrees(dirname(real));
+  const tree = candidates.find(path => inside(path, wanted) && inside(path, real));
+  if (!tree) return false;
+  for (const repo of candidates) {
+    if (!inside(root, repo) || await realpath(repo).catch(() => undefined) !== repo) continue;
+    const trees = await worktrees(repo);
+    if (trees.includes(repo) && trees.includes(tree)) return true;
+  }
+  return false;
+}
+
+/** 任务目录内返回相对路径，其他工作树保留绝对路径，刷新时重新校验。 */
+export async function locate({ cwd, real: root }: Root, path: string, allowWorktree = true) {
   const wanted = resolve(root, isAbsolute(path) && inside(cwd, path) ? relative(cwd, path) : path);
   const literal = inside(root, wanted);
   const real = await realpath(wanted).catch(error => {
     // 目录外的路径不透露是否存在。
     throw literal ? error : new FileError("outside");
   });
-  if (!inside(root, real)) throw new FileError("outside");
-  return { real, path: relative(root, literal ? wanted : real) };
+  if (inside(root, real)) return { real, path: relative(root, literal ? wanted : real) };
+  if (allowWorktree && !literal && isAbsolute(path) && await registered(root, wanted, real)) return { real, path: wanted };
+  throw new FileError("outside");
 }
 
 /** 运行 git 并返回以 NUL 分隔的结果。不是仓库或没装 git 时返回 undefined。 */
