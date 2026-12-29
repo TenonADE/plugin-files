@@ -59,6 +59,51 @@ test("只接受落在任务目录内的路径，链接按真实位置判断", as
   await assert.rejects(locate(at(root), "nothing"), { code: "ENOENT" });
 });
 
+test("只预览项目仓库登记的工作树，保留绝对路径供刷新，不能从链接或伪造的 .git 越界", async t => {
+  const home = temp(t);
+  const root = join(home, "project");
+  const repo = join(root, "plugins/files");
+  const tree = join(home, "task files");
+  const other = join(home, "second");
+  put(home, { "project/plugins/files/a.ts": "ok", "outside/file": "secret" });
+  git(repo, "init", "-q");
+  git(repo, "commit", "--allow-empty", "-qm", "initial");
+  git(repo, "worktree", "add", "--detach", tree);
+  git(repo, "worktree", "add", "--detach", other);
+  put(tree, { "src/a.ts": "ok" });
+  const path = join(tree, "src/a.ts");
+  for (const cwd of [root, repo, other]) assert.deepEqual(await locate(at(cwd), path), { real: path, path });
+  const panel = await start(t, root);
+  panel.send({ type: "open", id: 1, path });
+  assert.equal((await panel.next("file")).path, path);
+  assert.equal(Buffer.from((await panel.next("chunk")).data, "base64").toString(), "ok");
+  panel.send({ type: "list", path: tree });
+  assert.equal((await panel.next("dirFailed")).reason, "outside");
+
+  put(home, { "fake/.git": readFileSync(join(tree, ".git")), "fake/file": "secret" });
+  symlinkSync(join(home, "outside/file"), join(tree, "leak"));
+  symlinkSync(join(home, "outside"), join(tree, "dir"));
+  symlinkSync(tree, join(root, "alias"));
+  symlinkSync(join(repo, "a.ts"), join(tree, "back"));
+  symlinkSync("src/a.ts", join(tree, "local"));
+  assert.equal((await locate(at(root), join(tree, "local"))).real, path);
+  assert.equal((await locate(at(root), join(tree, "back"))).path, "plugins/files/a.ts");
+  for (const denied of ["../task files/src/a.ts", "alias/src/a.ts", join(home, "fake/file"), join(home, "outside/file"),
+    join(tree, "leak"), join(tree, "dir/file")]) {
+    await assert.rejects(locate(at(root), denied), { reason: "outside" }, denied);
+  }
+  const bare = join(home, "bare.git");
+  git(home, "clone", "-q", "--bare", repo, bare);
+  git(bare, "worktree", "add", "--detach", join(home, "linked"));
+  await assert.rejects(locate(at(join(home, "linked")), join(bare, "config")), { reason: "outside" });
+  const unrelated = join(home, "outside");
+  git(unrelated, "init", "-q");
+  git(unrelated, "commit", "--allow-empty", "-qm", "initial");
+  git(unrelated, "worktree", "add", "--detach", join(home, "unrelated"));
+  put(home, { "unrelated/file": "secret" });
+  await assert.rejects(locate(at(root), join(home, "unrelated/file")), { reason: "outside" });
+});
+
 test("列目录标出忽略、链接和特殊文件，嵌套仓库按自己的规则", async t => {
   const root = temp(t);
   git(root, "init", "-q");
