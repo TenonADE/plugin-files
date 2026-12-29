@@ -43,7 +43,8 @@ export class Code {
       }
       const code = h("pre", {}, content);
       const numbers = h("div", { class: "numbers", "aria-hidden": "true" }, slice.map((_, at) => from + at + 1).join("\n"));
-      const element = h("div", { class: "block", style: `height:${slice.length * LINE}px` }, numbers, code);
+      const height = window.mobileFiles ? `calc(${slice.length} * var(--file-line))` : `${slice.length * LINE}px`;
+      const element = h("div", { class: "block", style: `height:${height}` }, numbers, code);
       parts.push({ text: content, code, element });
     }
     this.parts = parts;
@@ -55,8 +56,9 @@ export class Code {
 
   /** 标出一行，返回它的位置。 */
   locate(line: number) {
-    const top = PADDING + (Math.max(1, Math.min(this.lines, line)) - 1) * LINE;
-    this.mark.style.top = top + "px";
+    const index = Math.max(1, Math.min(this.lines, line)) - 1;
+    const top = PADDING + index * (window.mobileFiles?.lineHeight ?? LINE);
+    this.mark.style.top = window.mobileFiles ? `calc(${PADDING}px + ${index} * var(--file-line))` : top + "px";
     this.element.prepend(this.mark);
     return top;
   }

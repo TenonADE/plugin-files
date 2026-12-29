@@ -1,5 +1,5 @@
 // 只渲染可见行的列表，文件树和查找结果共用。
-export const ROW = 26;
+export const ROW = window.mobileFiles ? 48 : 26;
 
 export interface Row {
   key: string;
@@ -92,7 +92,8 @@ export class List<T extends Row> {
     this.active = key;
     const height = this.element.clientHeight;
     const top = at * ROW;
-    if (top < this.top) this.restore(top);
+    if (!height && window.mobileFiles) this.restore(top);
+    else if (top < this.top) this.restore(top);
     else if (top + ROW > this.top + height) this.restore(top + ROW - height);
     else this.draw();
   }

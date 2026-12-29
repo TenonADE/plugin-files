@@ -18,9 +18,9 @@ export interface Links {
 export function resolveLink(from: string, href: string) {
   const directory = from.split("/").slice(0, -1).map(encodeURIComponent).join("/");
   const base = "file:///" + (directory && directory + "/");
-  const url = URL.parse(href, base);
-  if (url?.protocol !== "file:" || url.host) return;
   try {
+    const url = new URL(href, base);
+    if (url.protocol !== "file:" || url.host) return;
     const line = /^#L(\d+)/.exec(url.hash)?.[1];
     return { path: decodeURIComponent(url.pathname.slice(1)), line: line ? Number(line) : undefined };
   } catch {
@@ -55,7 +55,10 @@ export function renderMarkdown(text: string, path: string, links: Links, signal:
     const href = from.getAttribute("href");
     if (!href) return;
     let open: () => void;
-    if (/^https?:/i.test(href)) open = () => links.url(href);
+    if (/^https?:/i.test(href)) {
+      if (window.mobileFiles) return;
+      open = () => links.url(href);
+    }
     else if (href.startsWith("#")) open = () => {
       let name = href.slice(1);
       try { name = decodeURIComponent(name); } catch { /* 不是合法的编码，按原文找。 */ }
