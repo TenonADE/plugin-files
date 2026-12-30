@@ -23,7 +23,7 @@ Tenon 的“文件”插件。在桌面右侧边栏和手机对话顶栏“更�
 
 - `src/ui/mobile.ts` 连接 App 固定的对话和插件通道，复用桌面的目录、查找、文件分块和预览。窄屏先显示目录，点开文件后返回保留展开和滚动位置。宽屏并排显示。只在本次打开期间由 App 记住状态，重连重读内容，手机不用 `remember` 和 `recall`。
 - 手机只显示 HTML 和 SVG 源码。Markdown 链接只在面板内定位，不跳转到外部网页。CSP 按哈希放行内联脚本，图片只允许 Blob。复制交给 App。
-- `mobile.css` 接收 App 的主题和字号。`mobile-highlight.ts` 让源码和 Markdown 代码块共用一份 highlight.js 核心和常用语言，不打包桌面的 Shiki 语言包。没有语法的文件仍显示行号和定位。
+- `mobile.css` 接收 App 的主题和字号。文件预览栏默认高 44px，底部分隔线另占 1px。预览和源码的切换条高 30px，按钮仍可整行点按。`mobile-highlight.ts` 让源码和 Markdown 代码块共用一份 highlight.js 核心和常用语言，不打包桌面的 Shiki 语言包。没有语法的文件仍显示行号和定位。
 - 并排检出 `mobile/` 后，在本仓运行 `node build-mobile.mjs` 更新 `../../mobile/assets/files.html`，再运行 `node build-mobile.mjs --check` 核对。生成物含第三方许可证，随手机仓提交。
 
 ## 结构
