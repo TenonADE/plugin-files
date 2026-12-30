@@ -17,7 +17,7 @@ button, .button, .search .button { min-width: 44px; }
 .toolbar .button .icon { width: var(--tn-size-icon-toolbar); height: var(--tn-size-icon-toolbar); }
 .toolbar, header { height: auto; gap: var(--tn-space-4); padding-inline: var(--tn-space-8); }
 .toolbar { padding-block: var(--tn-space-4); }
-.search { height: auto; background: var(--tn-surface-field); }
+.search { height: auto; }
 .search input { font-size: max(1rem, var(--tn-type-ui)); }
 .row { height: 48px; gap: var(--tn-space-8); cursor: pointer; }
 #tree .row { padding-left: min(calc(var(--tn-space-8) + var(--depth) * var(--tn-space-12)), 35%); }
