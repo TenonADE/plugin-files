@@ -37,6 +37,8 @@ function copyButton(name: "path" | "copy", key: TextKey, value: () => string) {
   return element;
 }
 
+type Note = () => [title: string, detail?: string, currentPath?: string];
+
 interface Events {
   back(): void;
   /** Markdown 里点了另一个文件。 */
@@ -56,7 +58,7 @@ export class Preview {
   private turn = 0;
   private file?: Loaded;
   private text = "";
-  private note?: () => (string | undefined)[];
+  private note?: Note;
   private readonly events: Events;
   private readonly name = h("span", { class: "name" });
   private readonly directory = h("span", { class: "directory" });
@@ -154,9 +156,10 @@ export class Preview {
     } catch (error) {
       if (turn !== this.turn) return false;
       this.file = undefined;
-      const { reason, path } = error as LoadError;
+      const { reason, path, currentPath } = error as LoadError;
       this.path = path;
-      this.show(() => [t(reason), reason === "missing" || reason === "outside" ? t(`${reason}Desc`) : undefined]);
+      if (currentPath) this.show(() => [t("worktreeUnavailable"), t("currentDiffers"), currentPath]);
+      else this.show(() => [t(reason), reason === "missing" || reason === "outside" ? t(`${reason}Desc`) : undefined]);
     }
     this.title();
     this.events.changed();
@@ -178,12 +181,20 @@ export class Preview {
   private renderable = () => !window.mobileFiles && this.isSvg() ||
     this.file?.kind === "text" && (!window.mobileFiles && isHtml(this.file.path) || this.file.size <= MARKDOWN_LIMIT && MARKDOWN.has(extension(this.file.path)));
 
-  private show(note: () => (string | undefined)[]) {
+  private show(note: Note) {
     this.stop();
     this.note = note;
-    const [title, detail] = note();
+    const [title, detail, currentPath] = note();
     this.header.hidden = !this.path;
-    this.body.replaceChildren(h("div", { class: "note", role: "status" }, h("p", {}, title), detail ? h("p", { class: "detail" }, detail) : undefined));
+    const message = h("div", { class: "note", role: "status" }, h("p", {}, title));
+    if (currentPath) message.append(h("code", { class: "current-path" }, currentPath));
+    if (detail) message.append(h("p", { class: "detail" }, detail));
+    if (currentPath) {
+      const action = h("button", { type: "button", class: "open-current" }, t("openCurrent"));
+      action.addEventListener("click", () => this.events.open(currentPath, this.line));
+      message.append(action);
+    }
+    this.body.replaceChildren(message);
   }
 
   private stop() {

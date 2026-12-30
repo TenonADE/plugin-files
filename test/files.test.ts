@@ -104,6 +104,44 @@ test("只预览项目仓库登记的工作树，保留绝对路径供刷新，�
   await assert.rejects(locate(at(root), join(home, "unrelated/file")), { reason: "outside" });
 });
 
+test("工作树清理后仅提示当前项目同路径文件，由用户再打开，不能借候选绕出目录", async t => {
+  const home = temp(t);
+  const root = join(home, "project");
+  const repo = join(root, "desktop");
+  const tree = join(home, "project-tasks", "feat-distribution", "desktop");
+  const path = join(tree, "scripts/wsl.mjs");
+  put(repo, { "scripts/wsl.mjs": "main" });
+  git(repo, "init", "-q");
+  git(repo, "add", "--", "scripts/wsl.mjs");
+  git(repo, "commit", "-qm", "main");
+  git(repo, "worktree", "add", "--detach", tree);
+  const panel = await start(t, root);
+  put(tree, { "scripts/wsl.mjs": "other" });
+  panel.send({ type: "open", id: 1, path });
+  assert.equal((await panel.next("file")).path, path);
+  assert.equal(Buffer.from((await panel.next("chunk")).data, "base64").toString(), "other");
+
+  put(tree, { "scripts/wsl.mjs": "main" });
+  git(repo, "worktree", "remove", tree);
+  panel.send({ type: "open", id: 2, path });
+  assert.deepEqual(await panel.next("fileFailed"), {
+    type: "fileFailed", id: 2, path, reason: "outside", currentPath: "desktop/scripts/wsl.mjs",
+  });
+  panel.send({ type: "open", id: 3, path: "desktop/scripts/wsl.mjs" });
+  assert.equal((await panel.next("file")).path, "desktop/scripts/wsl.mjs");
+  assert.equal(Buffer.from((await panel.next("chunk")).data, "base64").toString(), "main");
+
+  put(home, { "elsewhere/wsl.mjs": "unrelated" });
+  symlinkSync(join(home, "elsewhere"), join(repo, "link"));
+  for (const invalid of [join(home, "other-tasks/f/desktop/scripts/wsl.mjs"), join(tree, "link/wsl.mjs"),
+    join(tree, "scripts/none.mjs"), join(tree, "scripts"), tree + "/../desktop/scripts/wsl.mjs"]) {
+    panel.send({ type: "open", id: 4, path: invalid });
+    assert.deepEqual(await panel.next("fileFailed"), { type: "fileFailed", id: 4, path: invalid, reason: "outside" });
+  }
+  panel.send({ type: "image", id: 5, path });
+  assert.deepEqual(await panel.next("fileFailed"), { type: "fileFailed", id: 5, path, reason: "outside" });
+});
+
 test("列目录标出忽略、链接和特殊文件，嵌套仓库按自己的规则", async t => {
   const root = temp(t);
   git(root, "init", "-q");

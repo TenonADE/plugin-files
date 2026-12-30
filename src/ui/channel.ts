@@ -13,10 +13,12 @@ export interface Loaded {
 export class LoadError extends Error {
   readonly reason: Failure | "disconnected";
   readonly path: string;
-  constructor(reason: Failure | "disconnected", path: string) {
+  readonly currentPath?: string;
+  constructor(reason: Failure | "disconnected", path: string, currentPath?: string) {
     super(reason);
     this.reason = reason;
     this.path = path;
+    this.currentPath = currentPath;
   }
 }
 
@@ -39,7 +41,7 @@ export function load(type: "open" | "image", path: string) {
 export function receiveFile(message: FileMessage) {
   const pending = loads.get(message.id);
   if (!pending) return;
-  if (message.type === "fileFailed") pending.reject(new LoadError(message.reason, message.path));
+  if (message.type === "fileFailed") pending.reject(new LoadError(message.reason, message.path, message.currentPath));
   else if (message.type === "file") {
     const { path, kind, size } = message;
     pending.file = { path, kind, size, data: [] };
