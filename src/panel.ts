@@ -2,7 +2,7 @@
 import { watch, type FSWatcher } from "node:fs";
 import { stat } from "node:fs/promises";
 import { dirname, isAbsolute } from "node:path";
-import { failure, list, locate, openFile, stampOf, type Root } from "./files.ts";
+import { currentProjectFile, failure, list, locate, openFile, stampOf, type Root } from "./files.ts";
 import { find, index } from "./find.ts";
 import type { ToPage, ToProcess } from "./messages.ts";
 import { recall, remember } from "./places.ts";
@@ -137,7 +137,8 @@ export class Panel {
       const reason = failure(error);
       // 预览中的文件被删掉后继续关注，恢复时重新显示。
       if (preview && reason === "missing") this.file = { path };
-      await this.send({ type: "fileFailed", id, path, reason });
+      const currentPath = preview && reason === "outside" ? await currentProjectFile(this.root, wanted) : undefined;
+      await this.send({ type: "fileFailed", id, path, reason, currentPath });
     } finally {
       if (preview && previous) this.unwatch(parentOf(previous.path));
     }
