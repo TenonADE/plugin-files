@@ -59,6 +59,7 @@ body[data-view="file"] nav, body[data-view="tree"] .preview { display: none; }
 header { border-bottom: 1px solid var(--tn-border-subtle); }
 .title { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; padding: 0 6px; }
 .name { overflow: hidden; color: var(--tn-text-primary); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.button.run { width: auto; padding-inline: 0.5em; white-space: nowrap; }
 .mode { display: flex; flex: none; margin-right: 4px; padding: 2px; border-radius: var(--tn-radius-md); background: var(--tn-surface-hover); }
 .mode button { height: 22px; padding: 0 8px; border: 0; border-radius: var(--tn-radius-sm); background: none; color: var(--tn-text-secondary); font-size: 12px; white-space: nowrap; }
 .mode button[aria-pressed="true"] { background: var(--tn-surface-app); color: var(--tn-text-primary); box-shadow: 0 0 0 0.5px var(--tn-border-default); }

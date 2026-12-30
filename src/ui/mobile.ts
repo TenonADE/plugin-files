@@ -106,7 +106,9 @@ async function install({ environment: env, target, state }: Init) {
     onEnvironment(listener) { onEnvironment = listener; },
     onOpen(listener) { if (target && !state) listener(target); },
     update(change) { post({ type: "update", change }); },
-    open() {},
+    open(link) {
+      if (link.type === "artifactFile") post({ type: "open", link });
+    },
   };
   // 面板初始化时就会请求根目录，先装好接收器再发 ready。
   await import("./panel.ts");
