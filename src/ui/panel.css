@@ -24,8 +24,8 @@ body[data-view="file"] nav, body[data-view="tree"] .preview { display: none; }
 .button[aria-pressed="true"] { background: var(--tn-surface-selected); color: var(--tn-text-primary); }
 
 .toolbar, header { display: flex; align-items: center; gap: 2px; flex: none; height: 44px; padding: 0 8px; }
-.search { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 28px; margin-right: 4px; padding-left: 8px; border: 1px solid var(--tn-border-default); border-radius: var(--tn-radius-md); color: var(--tn-text-tertiary); }
-.search:focus-within { border-color: var(--tn-accent-focus); }
+.search { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 28px; margin-right: 4px; padding-left: 8px; background: var(--tn-wall-input, var(--tn-surface-field)); border-radius: var(--tn-radius-md); color: var(--tn-text-tertiary); }
+.search:focus-within { outline: 2px solid var(--tn-accent-focus); outline-offset: -2px; }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--tn-text-primary); }
 .search input::placeholder { color: var(--tn-text-tertiary); }
 .search .icon { width: 14px; height: 14px; }
