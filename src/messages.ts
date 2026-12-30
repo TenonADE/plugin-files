@@ -31,7 +31,7 @@ export type ToPage =
   | { type: "file"; id: number; path: string; kind: "text" | "image" | "binary" | "large"; size: number }
   /** 内容是 Base64。 */
   | { type: "chunk"; id: number; data: string; last: boolean }
-  | { type: "fileFailed"; id: number; path: string; reason: Failure }
+  | { type: "fileFailed"; id: number; path: string; reason: Failure; currentPath?: string }
   | { type: "changed"; path: string }
   | { type: "found"; id: number; paths: string[]; more: boolean }
   | { type: "recalled"; state: unknown };

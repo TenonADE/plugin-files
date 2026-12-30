@@ -69,6 +69,23 @@ export async function locate({ cwd, real: root }: Root, path: string, allowWorkt
   throw new FileError("outside");
 }
 
+/** 和对话里的路径缩写一致，只把 <项目>-tasks/<任务>/ 后面的部分作为候选。
+ * 这里只检查当前项目中有没有这个文件，不能凭目录名授权读取原工作树。 */
+export async function currentProjectFile(root: Root, path: string) {
+  if (!isAbsolute(path) || path.split(/[\\/]/).some(part => part === "." || part === "..")) return;
+  const tasks = [root.cwd, root.real].map(dir => resolve(dir) + "-tasks").find(dir => inside(dir, path));
+  if (!tasks) return;
+  const [, ...parts] = relative(tasks, path).split(sep);
+  const candidate = parts.join("/");
+  if (!candidate || candidate.startsWith("~") || /[:\\\0]/.test(candidate)) return;
+  try {
+    const local = await locate(root, candidate, false);
+    if ((await stat(local.real)).isFile()) return local.path;
+  } catch {
+    // 没有可确认的项目内文件，只显示原来的错误。
+  }
+}
+
 /** 运行 git 并返回以 NUL 分隔的结果。不是仓库或没装 git 时返回 undefined。 */
 export function git(cwd: string, args: string[], input?: string) {
   return new Promise<string[] | undefined>(done => {
