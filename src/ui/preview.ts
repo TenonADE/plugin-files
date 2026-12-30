@@ -66,6 +66,7 @@ export class Preview {
   private readonly copyPath = copyButton("path", "copyPath", () => this.path!);
   private readonly copyContent = copyButton("copy", "copyContent", () => this.text);
   private readonly mode = h("div", { class: "mode", role: "group" });
+  private readonly run = h("button", { type: "button", class: "button run" });
   private readonly update = h("button", { type: "button", class: "preview-update", hidden: "" });
   private readonly header: HTMLElement;
   private readonly body = h("div", { class: "body", tabindex: "0" });
@@ -89,7 +90,9 @@ export class Preview {
       });
       this.mode.append(choice);
     }
-    this.header = h("header", {}, this.back, h("div", { class: "title" }, this.name, this.directory), this.mode, this.copyContent, this.copyPath);
+    this.run.addEventListener("click", () => window.tenonPanel.open({ type: "artifactFile", path: this.path! }));
+    this.header = h("header", {}, this.back, h("div", { class: "title" }, this.name, this.directory),
+      this.mode, this.run, this.copyContent, this.copyPath);
     this.update.addEventListener("click", () => this.render());
     this.element = h("section", { class: "preview" }, this.header, this.update, this.body);
     this.body.addEventListener("scroll", () => {
@@ -110,6 +113,7 @@ export class Preview {
   focus() { this.body.focus({ preventScroll: true }); }
 
   translate() {
+    this.run.textContent = t("run");
     this.update.textContent = t("refreshHtml");
     label(this.back, t("back"));
     label(this.copyPath, t("copyPath"));
@@ -174,6 +178,7 @@ export class Preview {
     this.name.parentElement!.title = path;
     this.header.hidden = false;
     this.mode.hidden = !this.file || !this.renderable();
+    this.run.hidden = !isHtml(path);
     this.copyContent.hidden = this.file?.kind !== "text" && !this.isSvg();
   }
 
